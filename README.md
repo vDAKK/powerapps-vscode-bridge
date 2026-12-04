@@ -4,7 +4,7 @@
 
 # Power Apps X VS Code
 
-**Écris les formules Power Fx de tes canvas apps dans VS Code, synchronisées en direct avec Power Apps Studio.**
+**Écris les formules Power Fx de tes canvas apps dans VS Code, synchronisées en direct avec Power Apps Studio, et modifie, teste et débogue tes flux Power Automate.**
 
 Extension VS Code + extension navigateur (Chrome, Edge, Firefox) · français et anglais · non officielle, non affiliée à Microsoft
 
@@ -29,11 +29,24 @@ Extension VS Code + extension navigateur (Chrome, Edge, Firefox) · français et
 
 <p align="center"><img src="assets/screenshots/browser-popup.png" width="760" alt="Popup de l’extension navigateur, connecté (thème clair) et en attente de Studio (thème sombre)"></p>
 
+## Power Automate
+
+Ouvre un flux dans le concepteur [Power Automate](https://make.powerautomate.com/) : l’onglet **Power Automate** du panneau latéral l’affiche.
+
+| | |
+|---|---|
+| **Le flux en fichier** | `.powerautomate/<Flux>/flow.json` et l’arbre des actions, avec le logo de chaque connecteur et le nom de l’opération. Une action sélectionnée dans le concepteur l’est aussi dans VS Code. |
+| **Vérifié avant l’envoi** | Actions inconnues, erreurs de `runAfter`, paramètres des connecteurs, colonnes SharePoint (noms internes), `parameters('…')`. Avant l’enregistrement, les changements s’affichent en différences ; après, un clic les annule. |
+| **Expressions** | Complétion des paramètres, opérations et colonnes ; le survol montre la valeur qu’avait l’expression pendant une exécution. |
+| **Tester une action** | Le bouton 🧪 appelle une action de connecteur seule et affiche le résultat en tableau. Une action qui modifie quelque chose demande confirmation. |
+| **Inspecteur d’exécution** | Historique, statut et durée de chaque action, entrées et sorties, valeurs des variables et des variables d’environnement. Relancer ou annuler une exécution. |
+| **Pilotable par une IA** | Tout est aussi écrit en fichiers (`_runs/`, `_parameters.json`, `_test.json`, `_inspect.json`…), avec un guide dans le dossier. L’enregistrement reste soumis à ton accord. |
+
 ## Démarrage
 
 1. **VS Code** : installe `dist/powerapps-bridge-<version>.vsix` (`code --install-extension …`) ou lance <kbd>F5</kbd> depuis `vscode-extension/`.
 2. **Navigateur** : `chrome://extensions` (ou `edge://extensions`), active le mode développeur, puis *Charger l’extension non empaquetée* → `browser-extension/`.
-3. Ouvre une canvas app en modification dans [Power Apps Studio](https://make.powerapps.com/), panneau **Arborescence** visible.
+3. Ouvre une canvas app en modification dans [Power Apps Studio](https://make.powerapps.com/), panneau **Arborescence** visible, ou un flux dans le concepteur [Power Automate](https://make.powerautomate.com/).
 4. À la première connexion, VS Code demande d’**autoriser l’extension navigateur** : accepte.
 
 ## Raccourcis
@@ -77,7 +90,8 @@ flowchart LR
 - Le serveur n’écoute que sur `127.0.0.1`. Seules les origines `chrome-extension://` et `moz-extension://` sont acceptées, ce qui exclut les pages web.
 - **Appairage** : chaque extension navigateur doit être autorisée une fois dans VS Code. Une autre extension installée dans le navigateur ne peut donc ni lire ni modifier les formules sans ton accord. La commande *Power Apps : Oublier les extensions navigateur autorisées* révoque les autorisations.
 - Les messages sont limités à 64 Mo. Les vues de VS Code n’exécutent que leurs propres scripts (CSP à nonce), et l’aperçu de l’écran n’affiche que du HTML et des styles, sans script.
-- Aucune donnée ne quitte la machine : voir [PRIVACY.md](PRIVACY.md).
+- **Power Automate** : `flow.js` réutilise, dans la page, la session Microsoft déjà ouverte pour appeler les API de Microsoft (Power Automate, connecteurs, Dataverse). Les jetons d’accès restent dans la page et ne sont jamais envoyés à VS Code. Exécuter, relancer, annuler ou tester une action qui modifie quelque chose demande une confirmation dans VS Code, ainsi que l’enregistrement (par défaut).
+- Rien n’est envoyé au développeur ni à des tiers : voir [PRIVACY.md](PRIVACY.md).
 
 ## Packaging et publication
 

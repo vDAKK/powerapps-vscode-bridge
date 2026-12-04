@@ -1,6 +1,6 @@
 # Power Apps X VS Code
 
-Write the Power Fx formulas of your canvas apps in VS Code, kept in sync live with Power Apps Studio.
+Write the Power Fx formulas of your canvas apps in VS Code, kept in sync live with Power Apps Studio, and edit, test and debug your Power Automate flows.
 
 > Unofficial project, not affiliated with or endorsed by Microsoft. Power Apps and Visual Studio Code are trademarks of Microsoft.
 >
@@ -19,11 +19,22 @@ Write the Power Fx formulas of your canvas apps in VS Code, kept in sync live wi
 - **Code quality.** Studio's formula errors in the Problems panel (and as a badge on the side bar icon), search across all formulas, references of a control, rename through Studio (references updated), clean-up analysis of unused variables, collections and controls.
 - **Real files.** The whole app is exported to a `.powerapps/` folder (one file per formula, plus `_app.json` and `_state.json`). Tools that work on files, such as an AI assistant, can read and edit the app: saving a file sends it to Studio.
 
+## Power Automate
+
+Open a flow in the [Power Automate](https://make.powerautomate.com/) designer and the **Power Automate** tab of the side bar shows it:
+
+- **The flow as a file.** `.powerautomate/<Flow>/flow.json`, plus a tree of its actions with connector logos and the name of each operation. Select an action in the designer and it is selected in VS Code.
+- **Checked before saving.** Unknown actions, `runAfter` mistakes, connector parameters, SharePoint columns (their internal names) and `parameters('…')` are checked. Before saving, the changes are shown as a diff; after saving, one click undoes them.
+- **Expressions.** Completion of parameter names, operations and columns, and hovers that show the value an expression had in a run.
+- **Test one action.** The 🧪 button calls a connector action alone and shows the result as a table. Actions that change something ask for confirmation.
+- **Run inspector.** Run history, status and duration of each action, inputs and outputs, variable values and environment variables. Resubmit or cancel a run.
+- **For AI assistants.** Everything is also written as files (`_runs/`, `_parameters.json`, `_test.json`, `_inspect.json`…), with a guide in the folder, so an assistant can change a flow, test an action or inspect a run. Saving still needs your OK.
+
 ## Getting started
 
 1. Install this extension.
 2. Install the **Power Apps X VS Code** browser extension (Firefox, Chrome or Edge). Builds are attached to each [GitHub release](https://github.com/vDAKK/powerapps-vscode-bridge/releases).
-3. Open a canvas app in edit mode in [Power Apps Studio](https://make.powerapps.com/), with the Tree view panel visible.
+3. Open a canvas app in edit mode in [Power Apps Studio](https://make.powerapps.com/), with the Tree view panel visible, or a flow in the [Power Automate](https://make.powerautomate.com/) designer.
 4. On the first connection, VS Code asks you to **approve the browser extension**: accept.
 
 The status bar then shows the selected control. A walkthrough opens on first install (*Help: Get Started*).

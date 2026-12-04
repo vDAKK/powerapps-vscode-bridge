@@ -4,7 +4,7 @@
     "description": "Product name (manifest name, popup header, page titles). Do not translate."
   },
   "extDescription": {
-    "message": "Live two-way sync between the Power Apps Studio formula bar and VS Code. Unofficial, not affiliated with Microsoft.",
+    "message": "Edit Power Apps formulas and Power Automate flows in VS Code, live from your browser. Unofficial, not affiliated with Microsoft.",
     "description": "Manifest description shown in the browser's extension list and store. Max 132 characters."
   },
   "actionTitle": {

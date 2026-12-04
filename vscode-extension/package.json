@@ -3,7 +3,7 @@
   "displayName": "Power Apps X VS Code",
   "description": "%extension.description%",
   "publisher": "WavyPanda",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "license": "MIT",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -23,7 +23,9 @@
     "power fx",
     "canvas app",
     "power platform",
-    "low-code"
+    "low-code",
+    "power automate",
+    "flow"
   ],
   "engines": {
     "vscode": "^1.85.0"

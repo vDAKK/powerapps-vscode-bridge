@@ -1,5 +1,5 @@
 {
-  "extension.description": "Synchro en direct, dans les deux sens, entre la barre de formule de Power Apps Studio (navigateur) et VS Code. Non officielle, non affiliée à Microsoft.",
+  "extension.description": "Modifie dans VS Code les formules Power Apps (en direct avec Power Apps Studio) et les flux Power Automate (édition, test, débogage des exécutions). Non officielle, non affiliée à Microsoft.",
   "command.restart": "Redémarrer le serveur",
   "command.category": "Power Apps",
   "command.toggleFollow": "Activer/désactiver le suivi de la sélection Studio",

@@ -1,5 +1,5 @@
 {
-  "extension.description": "Live two-way sync between the Power Apps Studio formula bar (browser) and VS Code. Unofficial, not affiliated with Microsoft.",
+  "extension.description": "Edit Power Apps formulas (live with Power Apps Studio) and Power Automate flows (edit, test, debug runs) in VS Code. Unofficial, not affiliated with Microsoft.",
   "command.restart": "Restart server",
   "command.category": "Power Apps",
   "command.toggleFollow": "Turn following Studio’s selection on/off",
