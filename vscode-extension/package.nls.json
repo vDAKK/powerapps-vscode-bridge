@@ -53,5 +53,20 @@
   "walkthrough.navigate.media": "media/walkthrough/navigate.md",
   "walkthrough.sidebar.title": "Explore the app",
   "walkthrough.sidebar.description": "The **Power Apps X VS Code** side bar has two views: **Application** (screens and controls, errors in red) and **Control**, the inspector of the selected control: where it sits, its actions and its properties with a preview of each formula. Type to filter, click to open.\n[Open the side bar](command:workbench.view.extension.powerapps)",
-  "walkthrough.sidebar.media": "media/walkthrough/sidebar.md"
+  "walkthrough.sidebar.media": "media/walkthrough/sidebar.md",
+  "command.flowOpenAction": "Open a Power Automate action",
+  "command.flowShowDefinition": "Show the flow definition (as last saved)",
+  "command.flowRefresh": "Re-read the flow from Power Automate",
+  "command.flowOpenFile": "Open flow.json",
+  "command.flowNewFile": "New flow file",
+  "command.flowRun": "Test run of the flow",
+  "command.flowRuns": "Flow run history",
+  "command.flowPickRun": "Show a flow run in the tree",
+  "command.flowClearRun": "Hide the flow run",
+  "command.flowRunDetails": "Inputs and outputs of an action in the run",
+  "command.flowResubmitRun": "Resubmit the flow run",
+  "command.flowCancelRun": "Cancel the flow run",
+  "command.flowRestore": "Restore an earlier version of the flow",
+  "setting.flowConfirmSave": "Power Automate: before a change of `flow.json` is sent (by you or by a tool), show the list of changes and wait for **Save**.",
+  "command.flowTestAction": "Test a flow action alone"
 }

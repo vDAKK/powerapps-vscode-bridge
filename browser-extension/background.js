@@ -10,7 +10,11 @@ let backoff = 1000;
 let state = 'disconnected';
 let lastInfo = null; // { control, property, mode }
 const ports = new Set();
-let activePort = null;
+let activePort = null; // Power Apps Studio frame
+let activeFlowPort = null; // Power Automate designer frame
+const studioPorts = new WeakSet(); // ports of Power Apps Studio pages (they sent a Studio message)
+const flowPorts = new WeakSet(); // ports of Power Automate designer pages (they sent a flow message)
+const NO_STUDIO = 'no Power Apps Studio page open';
 
 function setState(s) {
   state = s;
@@ -67,7 +71,16 @@ async function connect() {
         sock.send('{"type":"ping"}');
         return;
       }
-      if (activePort && ports.has(activePort)) activePort.postMessage(msg);
+      // flow* requests go to the Power Automate designer, the rest to Studio.
+      const isFlow = typeof msg.type === 'string' && msg.type.startsWith('flow');
+      // A Studio request with no Studio page in the browser (only Power Automate open): answer now
+      // instead of letting VS Code wait for a timeout.
+      if (!isFlow && msg.id != null && ![...ports].some((p) => studioPorts.has(p))) {
+        sock.send(JSON.stringify({ type: 'response', id: msg.id, ok: false, error: NO_STUDIO }));
+        return;
+      }
+      const target = isFlow ? activeFlowPort : activePort;
+      if (target && ports.has(target)) target.postMessage(msg);
       else broadcast(msg);
     };
     sock.onclose = () => {
@@ -93,21 +106,32 @@ chrome.runtime.onConnect.addListener((p) => {
   ports.add(p);
   connect();
   p.onMessage.addListener((msg) => {
+    if (msg.type === 'keepalive') return; // only there to keep this worker running
+    if (typeof msg.type === 'string' && !msg.type.startsWith('flow') && msg.type !== 'log' && msg.type !== 'response') studioPorts.add(p);
+    else if (typeof msg.type === 'string' && msg.type.startsWith('flow')) flowPorts.add(p);
     if (msg.type === 'selection' || msg.type === 'formula') {
       activePort = p;
       lastInfo = { control: msg.control, property: msg.property, mode: msg.mode };
+    } else if (msg.type === 'flowNode' || msg.type === 'flowHello') {
+      // Power Automate designer: the action takes the place of the control.
+      activeFlowPort = p;
+      if (msg.nodeId) lastInfo = { control: msg.nodeId, property: msg.flow && msg.flow.name, mode: 'flow' };
     }
     sendToVsCode(msg);
   });
   p.onDisconnect.addListener(() => {
     ports.delete(p);
     if (activePort === p) activePort = null;
+    if (activeFlowPort === p) activeFlowPort = null;
   });
 });
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg.type === 'getStatus') {
-    sendResponse({ state, port: wsPort, lastInfo, frames: ports.size });
+    const open = [...ports];
+    const studio = open.filter((p) => studioPorts.has(p)).length;
+    const flow = open.filter((p) => flowPorts.has(p)).length;
+    sendResponse({ state, port: wsPort, lastInfo, frames: ports.size, studio, flow });
   } else if (msg.type === 'reconnect') {
     backoff = 1000;
     if (ws) ws.close();

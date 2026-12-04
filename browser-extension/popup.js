@@ -24,18 +24,23 @@ async function refresh() {
   }
   $('status').dataset.state = s.state;
   $('state').textContent = STATES[s.state] || s.state;
+  // Which pages are open: Studio, Power Automate or both (a page that has not talked yet counts as Studio).
+  const flowOnly = !!s.flow && !s.studio;
+  const app = s.flow && s.studio ? t('popupAppBoth') : flowOnly ? t('popupAppFlow') : t('popupAppStudio');
   $('sub').textContent = !s.frames
     ? t('popupSubNoStudio')
-    : t(s.state === 'connected' ? 'popupSubLinked' : 'popupSubDetected', s.port);
+    : t(s.state === 'connected' ? 'popupSubLinked' : 'popupSubDetected', app, s.port);
 
   const info = s.lastInfo;
   $('selection').hidden = !info || !info.control;
   if (info && info.control) {
-    $('ctrl').textContent = info.control;
-    $('prop').textContent = `.${info.property || ''}`;
-    $('mode').textContent = MODES[info.mode] || info.mode || '';
+    const isFlow = info.mode === 'flow';
+    $('selectionTitle').textContent = t(isFlow ? 'popupActiveAction' : 'popupActiveFormula');
+    $('ctrl').textContent = isFlow ? info.control.replace(/_/g, ' ') : info.control;
+    $('prop').textContent = isFlow ? (info.property ? ` · ${info.property}` : '') : `.${info.property || ''}`;
+    $('mode').textContent = isFlow ? 'Power Automate' : MODES[info.mode] || info.mode || '';
     $('mode').hidden = !info.mode;
-    $('selection').title = `${info.control}.${info.property}`;
+    $('selection').title = isFlow ? `${info.control} · ${info.property || ''}` : `${info.control}.${info.property}`;
   }
 
   // Until VS Code has answered once, the likely cause of "disconnected" is that its extension is missing.
@@ -53,7 +58,7 @@ async function refresh() {
     if (needsVs) actions.push('installVs');
     actions.push('reconnectMain');
   } else if (!info) {
-    hint = t('popupHintSelectControl');
+    hint = t(flowOnly ? 'popupHintSelectAction' : 'popupHintSelectControl');
   }
   $('hint').textContent = hint;
   for (const id of ['installVs', 'openStudio', 'reconnectMain']) {
@@ -105,7 +110,10 @@ $('diag').onclick = async () => {
     const results = await chrome.scripting.executeScript({
       target: { tabId: tab.id, allFrames: true },
       world: 'MAIN',
-      func: () => (window.__paBridge ? window.__paBridge.diagnose() : { url: location.href, bridgeLoaded: false }),
+      func: () => ({
+        ...(window.__paBridge ? window.__paBridge.diagnose() : { url: location.href, bridgeLoaded: false }),
+        flow: window.__paFlowBridge ? window.__paFlowBridge.diagnose() : undefined,
+      }),
     });
     out.value = JSON.stringify(
       results.map((r) => ({ frameId: r.frameId, ...r.result })),

@@ -30,6 +30,17 @@
     return port;
   }
 
+  // Chrome stops an idle service worker after 30 s, which drops the WebSocket to VS Code: while this page
+  // uses the bridge, a message every 20 s keeps it running.
+  setInterval(() => {
+    if (!port) return;
+    try {
+      port.postMessage({ type: 'keepalive' });
+    } catch {
+      port = null;
+    }
+  }, 20000);
+
   // Only frames that actually host the formula bar talk to page.js -> only they open a port.
   window.addEventListener('message', (e) => {
     if (e.source !== window || !e.data || e.data.channel !== OUT) return;

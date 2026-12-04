@@ -197,6 +197,89 @@
         "command": "powerappsBridge.forgetBrowsers",
         "title": "%command.forgetBrowsers%",
         "category": "%command.category%"
+      },
+      {
+        "command": "powerappsBridge.flowOpenAction",
+        "title": "%command.flowOpenAction%",
+        "category": "%command.category%"
+      },
+      {
+        "command": "powerappsBridge.flowShowDefinition",
+        "title": "%command.flowShowDefinition%",
+        "category": "%command.category%",
+        "icon": "$(json)"
+      },
+      {
+        "command": "powerappsBridge.flowRefresh",
+        "title": "%command.flowRefresh%",
+        "category": "%command.category%",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "powerappsBridge.flowOpenFile",
+        "title": "%command.flowOpenFile%",
+        "category": "%command.category%",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "powerappsBridge.flowNewFile",
+        "title": "%command.flowNewFile%",
+        "category": "%command.category%",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "powerappsBridge.flowRun",
+        "title": "%command.flowRun%",
+        "category": "%command.category%",
+        "icon": "$(play)"
+      },
+      {
+        "command": "powerappsBridge.flowRuns",
+        "title": "%command.flowRuns%",
+        "category": "%command.category%",
+        "icon": "$(history)"
+      },
+      {
+        "command": "powerappsBridge.flowPickRun",
+        "title": "%command.flowPickRun%",
+        "category": "%command.category%",
+        "icon": "$(debug-alt)"
+      },
+      {
+        "command": "powerappsBridge.flowClearRun",
+        "title": "%command.flowClearRun%",
+        "category": "%command.category%",
+        "icon": "$(close)"
+      },
+      {
+        "command": "powerappsBridge.flowRunDetails",
+        "title": "%command.flowRunDetails%",
+        "category": "%command.category%",
+        "icon": "$(json)"
+      },
+      {
+        "command": "powerappsBridge.flowResubmitRun",
+        "title": "%command.flowResubmitRun%",
+        "category": "%command.category%",
+        "icon": "$(debug-restart)"
+      },
+      {
+        "command": "powerappsBridge.flowCancelRun",
+        "title": "%command.flowCancelRun%",
+        "category": "%command.category%",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "powerappsBridge.flowRestore",
+        "title": "%command.flowRestore%",
+        "category": "%command.category%",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "powerappsBridge.flowTestAction",
+        "title": "%command.flowTestAction%",
+        "category": "%command.category%",
+        "icon": "$(beaker)"
       }
     ],
     "configuration": {
@@ -231,6 +314,11 @@
           "type": "boolean",
           "default": true,
           "markdownDescription": "%setting.exportOnConnect%"
+        },
+        "powerappsBridge.flowConfirmSave": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "%setting.flowConfirmSave%"
         },
         "powerappsBridge.syncFromDisk": {
           "type": "boolean",
@@ -274,52 +362,57 @@
           "command": "powerappsBridge.showPreview",
           "when": "resourceScheme == powerfx",
           "group": "navigation@3"
+        },
+        {
+          "command": "powerappsBridge.flowTestAction",
+          "when": "resourceScheme == paflow || resourceFilename == flow.json && resourcePath =~ /powerautomate/",
+          "group": "navigation@1"
         }
       ],
       "view/title": [
         {
           "command": "powerappsBridge.goToControl",
-          "when": "view == powerappsBridge.tree",
+          "when": "view == powerappsBridge.tree && powerappsBridge.tab != flow",
           "group": "1_nav@0"
         },
         {
           "command": "powerappsBridge.showPreview",
-          "when": "view == powerappsBridge.tree",
+          "when": "view == powerappsBridge.tree && powerappsBridge.tab != flow",
           "group": "navigation@2"
         },
         {
           "command": "powerappsBridge.refreshTree",
-          "when": "view == powerappsBridge.tree",
+          "when": "view == powerappsBridge.tree && powerappsBridge.tab != flow",
           "group": "navigation@3"
         },
         {
           "command": "powerappsBridge.goToFormula",
-          "when": "view == powerappsBridge.tree",
+          "when": "view == powerappsBridge.tree && powerappsBridge.tab != flow",
           "group": "1_nav@1"
         },
         {
           "command": "powerappsBridge.searchFormulas",
-          "when": "view == powerappsBridge.tree",
+          "when": "view == powerappsBridge.tree && powerappsBridge.tab != flow",
           "group": "1_nav@2"
         },
         {
           "command": "powerappsBridge.exportApp",
-          "when": "view == powerappsBridge.tree",
+          "when": "view == powerappsBridge.tree && powerappsBridge.tab != flow",
           "group": "2_sync@1"
         },
         {
           "command": "powerappsBridge.expandTree",
-          "when": "view == powerappsBridge.tree",
+          "when": "view == powerappsBridge.tree && powerappsBridge.tab != flow",
           "group": "2_sync@2"
         },
         {
           "command": "powerappsBridge.runLint",
-          "when": "view == powerappsBridge.tree",
+          "when": "view == powerappsBridge.tree && powerappsBridge.tab != flow",
           "group": "3_tools@1"
         },
         {
           "command": "powerappsBridge.suggestNames",
-          "when": "view == powerappsBridge.tree",
+          "when": "view == powerappsBridge.tree && powerappsBridge.tab != flow",
           "group": "3_tools@2"
         },
         {
@@ -334,8 +427,48 @@
         },
         {
           "command": "powerappsBridge.help",
-          "when": "view == powerappsBridge.tree",
+          "when": "view == powerappsBridge.tree && powerappsBridge.tab != flow",
           "group": "4_settings@3"
+        },
+        {
+          "command": "powerappsBridge.flowShowDefinition",
+          "when": "view == powerappsBridge.tree && powerappsBridge.tab == flow",
+          "group": "navigation@1"
+        },
+        {
+          "command": "powerappsBridge.flowOpenFile",
+          "when": "view == powerappsBridge.tree && powerappsBridge.tab == flow",
+          "group": "navigation@0"
+        },
+        {
+          "command": "powerappsBridge.flowRefresh",
+          "when": "view == powerappsBridge.tree && powerappsBridge.tab == flow",
+          "group": "navigation@2"
+        },
+        {
+          "command": "powerappsBridge.flowNewFile",
+          "when": "view == powerappsBridge.tree && powerappsBridge.tab == flow",
+          "group": "navigation@3"
+        },
+        {
+          "command": "powerappsBridge.flowRun",
+          "when": "view == powerappsBridge.tree && powerappsBridge.tab == flow",
+          "group": "1_run@1"
+        },
+        {
+          "command": "powerappsBridge.flowRuns",
+          "when": "view == powerappsBridge.tree && powerappsBridge.tab == flow",
+          "group": "1_run@2"
+        },
+        {
+          "command": "powerappsBridge.flowPickRun",
+          "when": "view == powerappsBridge.tree && powerappsBridge.tab == flow",
+          "group": "1_run@3"
+        },
+        {
+          "command": "powerappsBridge.flowRestore",
+          "when": "view == powerappsBridge.tree && powerappsBridge.tab == flow",
+          "group": "2_file@9"
         }
       ],
       "commandPalette": [
@@ -365,6 +498,14 @@
         },
         {
           "command": "powerappsBridge.findUsages",
+          "when": "false"
+        },
+        {
+          "command": "powerappsBridge.flowOpenAction",
+          "when": "false"
+        },
+        {
+          "command": "powerappsBridge.flowRunDetails",
           "when": "false"
         }
       ],
@@ -432,7 +573,8 @@
         {
           "id": "powerappsBridge.props",
           "name": "%view.props%",
-          "type": "webview"
+          "type": "webview",
+          "when": "powerappsBridge.tab != flow"
         }
       ]
     },

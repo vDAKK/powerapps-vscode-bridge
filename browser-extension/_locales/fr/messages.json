@@ -36,25 +36,33 @@
     "description": "Popup status line when VS Code is not reachable."
   },
   "popupSubNoStudio": {
-    "message": "Aucun onglet Power Apps Studio détecté",
+    "message": "Aucun onglet Power Apps Studio ou Power Automate détecté",
     "description": "Popup status detail when no Studio tab is open."
   },
   "popupSubLinked": {
-    "message": "Studio relié · port $PORT$",
+    "message": "$APP$ relié · port $PORT$",
     "description": "Popup status detail when Studio is open and connected to VS Code.",
     "placeholders": {
-      "port": {
+      "app": {
         "content": "$1",
+        "example": "Studio"
+      },
+      "port": {
+        "content": "$2",
         "example": "8765"
       }
     }
   },
   "popupSubDetected": {
-    "message": "Studio détecté · port $PORT$",
+    "message": "$APP$ détecté · port $PORT$",
     "description": "Popup status detail when Studio is open but not connected to VS Code.",
     "placeholders": {
-      "port": {
+      "app": {
         "content": "$1",
+        "example": "Studio"
+      },
+      "port": {
+        "content": "$2",
         "example": "8765"
       }
     }
@@ -76,7 +84,7 @@
     "description": "Popup hint when no Studio tab is open and VS Code has never answered."
   },
   "popupHintOpenApp": {
-    "message": "Ouvre une canvas app en modification dans Power Apps Studio.",
+    "message": "Ouvre une canvas app en modification dans Power Apps Studio, ou un flux dans Power Automate.",
     "description": "Popup hint when no Studio tab is open."
   },
   "popupHintNoResponseInstall": {
@@ -230,5 +238,25 @@
   "welcomeFooterBefore": {
     "message": "L’état de la connexion est visible à tout moment dans le menu de l’extension (icône dans la barre d’outils). Tout reste sur ton ordinateur : l’extension ne communique qu’avec VS Code, sur",
     "description": "Welcome footer, text before the address 127.0.0.1 (a space is added after it, a period after the address)."
+  },
+  "popupAppStudio": {
+    "description": "Popup: name of Power Apps Studio in the status detail.",
+    "message": "Studio"
+  },
+  "popupAppFlow": {
+    "description": "Popup: name of Power Automate in the status detail.",
+    "message": "Power Automate"
+  },
+  "popupAppBoth": {
+    "description": "Popup: both Studio and Power Automate are open.",
+    "message": "Studio + Power Automate"
+  },
+  "popupHintSelectAction": {
+    "description": "Popup hint when only Power Automate is connected and no action is selected.",
+    "message": "Sélectionne une action dans le concepteur Power Automate : VS Code l’affiche."
+  },
+  "popupActiveAction": {
+    "description": "Heading of the card showing the Power Automate action currently selected.",
+    "message": "Action active"
   }
 }

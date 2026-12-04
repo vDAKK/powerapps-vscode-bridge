@@ -149,22 +149,37 @@ function updateStatus() {
   if (connected !== wasConnected) {
     wasConnected = connected;
     vscode.window.setStatusBarMessage(
-      connected ? '$(pass) ' + vscode.l10n.t('Power Apps Studio connected') : '$(debug-disconnect) ' + vscode.l10n.t('Power Apps Studio disconnected'),
+      // Studio or Power Automate is not known yet when the browser connects: name the browser.
+      connected ? '$(pass) ' + vscode.l10n.t('Browser connected') : '$(debug-disconnect) ' + vscode.l10n.t('Browser disconnected'),
       4000
     );
     screenPreview.schedule(300);
   }
   const tip = new vscode.MarkdownString(undefined, true);
   tip.isTrusted = true;
+  // What is connected: Power Apps Studio, Power Automate, or both (then the panel's tab decides).
+  const flowState = flowBridge ? flowBridge.state() : null;
+  const flowOn = connected && !!(flowState && flowState.connected);
+  const studioOn = connected && (studioSeen || !flowOn);
+  const showFlow = flowOn && (!studioOn || (outline && outline.tab === 'flow'));
   if (!server) {
     statusItem.text = '$(circle-slash) Power Apps';
     tip.appendMarkdown(vscode.l10n.t('**Power Apps X VS Code**: server stopped.') + `\n\n[${vscode.l10n.t('Restart')}](command:powerappsBridge.restart)`);
   } else if (!connected) {
-    statusItem.text = '$(debug-disconnect) Power Apps';
+    statusItem.text = '$(debug-disconnect) Power Apps · Automate';
     tip.appendMarkdown(
       vscode.l10n.t('**Power Apps X VS Code**: waiting for Power Apps Studio.') + '\n\n' +
         vscode.l10n.t('Open your app in Studio with the browser extension turned on.') + '\n\n' +
         `[${vscode.l10n.t('Getting started')}](command:powerappsBridge.openWalkthrough) · [${vscode.l10n.t('Log')}](command:powerappsBridge.showLog)`
+    );
+  } else if (showFlow) {
+    const name = flowState.name || 'Power Automate';
+    statusItem.text = `$(zap) ${name.length > 32 ? name.slice(0, 31) + '…' : name}`;
+    tip.appendMarkdown(
+      vscode.l10n.t('**Power Apps X VS Code**: connected to Power Automate.') + '\n\n' +
+        vscode.l10n.t('Flow: {0}', `\`${name}\``) + '\n\n' +
+        `[${vscode.l10n.t('Open flow.json')}](command:powerappsBridge.flowOpenFile) · [${vscode.l10n.t('Run inspector')}](command:powerappsBridge.flowRunDetails) · [${vscode.l10n.t('Log')}](command:powerappsBridge.showLog)` +
+        (studioOn ? '\n\n' + vscode.l10n.t('Power Apps Studio is connected too (Power Apps tab).') : '')
     );
   } else {
     statusItem.text = current ? `$(symbol-class) ${current.control}` : '$(pass-filled) Power Apps';
@@ -179,8 +194,8 @@ function updateStatus() {
     tip.appendMarkdown(`\n\n$(eye-closed) ${vscode.l10n.t('Following the selection is off')} · [${vscode.l10n.t('Turn back on')}](command:powerappsBridge.toggleFollow)`);
   }
   statusItem.tooltip = tip;
-  statusItem.command = current && connected ? 'powerappsBridge.goToControl' : 'powerappsBridge.help';
-  if (current && connected && server) {
+  statusItem.command = showFlow ? (flowState.hasFile ? 'powerappsBridge.flowOpenFile' : 'powerappsBridge.help') : current && connected ? 'powerappsBridge.goToControl' : 'powerappsBridge.help';
+  if (current && connected && server && !showFlow) {
     propertyItem.text = `$(symbol-property) ${current.property} $(chevron-down)`;
     propertyItem.tooltip = vscode.l10n.t('Change property (Ctrl+Alt+P)');
     propertyItem.show();
@@ -303,6 +318,7 @@ function exportApp({ quiet = false, timeoutMs = 180000 } = {}) {
         }
       }
     }
+    studioSeen = true;
     lastExport = { at: new Date().toISOString(), documents: (res.documents || []).length, formulas };
     log(`App exported: ${lastExport.documents} documents, ${formulas} formulas`);
     scheduleMirrorState();
@@ -310,6 +326,7 @@ function exportApp({ quiet = false, timeoutMs = 180000 } = {}) {
     return lastExport;
   })()
     .catch((e) => {
+      if (/no Power Apps Studio page/.test(e.message)) throw e; // only Power Automate open: nothing to export
       log(`Export failed: ${e.message}`);
       if (!quiet) vscode.window.showWarningMessage(vscode.l10n.t('Power Apps: export failed ({0})', e.message));
       throw e;
@@ -327,7 +344,8 @@ function exportWhenReady(attempt = 0) {
   exportRetryTimer = setTimeout(() => {
     if (lastExport || !openClients().length) return;
     // No frame answers until Studio has rendered its tree view: a short timeout, then try again.
-    exportApp({ quiet: true, timeoutMs: 15000 }).catch(() => {
+    exportApp({ quiet: true, timeoutMs: 15000 }).catch((e) => {
+      if (/no Power Apps Studio page/.test(e.message)) return; // started again when Studio shows up (onStudioSeen)
       if (attempt < 8) exportWhenReady(attempt + 1); // ~2 min in all
     });
   }, attempt ? 3000 : 1500);
@@ -343,6 +361,7 @@ async function refreshAppErrors({ quiet = false } = {}) {
   }
   const byUri = new Map();
   for (const e of appErrorList) {
+    e.level = ['error', 'warning', 'info', 'hint'][appErrorSeverity(e.severity)]; // readable in _state.json
     if (!e.control || !e.property) continue;
     const uri = formulaUri(e.control, e.property);
     const text = knownFormula(e.control, e.property) || '';
@@ -354,7 +373,7 @@ async function refreshAppErrors({ quiet = false } = {}) {
       const lines = before.split('\n');
       return new vscode.Position(lines.length - 1, lines[lines.length - 1].length);
     };
-    const sev = /warn/i.test(String(e.severity)) || e.severity === 1 ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Error;
+    const sev = appErrorSeverity(e.severity);
     const d = new vscode.Diagnostic(new vscode.Range(pos(start), pos(Math.max(end, start + 1))), e.message || vscode.l10n.t('Power Fx error'), sev);
     d.source = 'Power Apps';
     if (!byUri.has(uri.toString())) byUri.set(uri.toString(), { uri, list: [] });
@@ -446,7 +465,7 @@ extension. Files here are real: read and edit them with your normal file tools.
 - \`src/<Screen>.pa.yaml\`: each screen (and App) as Studio's "Copy code" YAML: the whole structure with
   every formula. Read-only reference: edits to these files are NOT sent to Studio, edit the .fx files.
 - \`_state.json\`: browser connection, the control/property selected in Studio, \`appErrors\` (every formula
-  error of the app: control, property, message), \`diagnostics\` (errors of the formula selected in Studio)
+  error of the app: control, property, message, \`level\` error/warning/info/hint), \`diagnostics\` (errors of the formula selected in Studio)
   and the result of each edit sent from disk (\`diskEdits\`).
 - The whole app is exported when Studio connects (\`exported\` in _app.json says when).
 
@@ -743,6 +762,7 @@ function startServer() {
     ws.on('close', () => {
       clients.delete(ws);
       if (activeClient === ws) activeClient = null;
+      if (!clients.size) studioSeen = false;
       // Requests sent to this page will never be answered (page reloaded/closed).
       for (const [id, p] of pendingRequests) {
         if (p.ws === ws) {
@@ -781,7 +801,19 @@ function flushUnsentEdits() {
   for (const { uri, m, text } of [...unsentEdits.values()]) pushFormula(uri, m, text);
 }
 
+let flowBridge = null; // flow.js (Power Automate designer), set in activate()
+let studioSeen = false; // a Power Apps Studio page talked (a browser with only Power Automate open is not Studio)
+
+/** First message of a Studio page: if it opened after the browser connected, load and export its app now. */
+function onStudioSeen() {
+  if (studioSeen) return;
+  studioSeen = true;
+  if (config().get('loadFullTree', true) && !treeComplete) setTimeout(() => openClients().length && loadFullTree({ quiet: true }), 1000);
+  if (!lastExport && config().get('exportOnConnect', true)) exportWhenReady();
+}
+
 async function handleMessage(ws, msg) {
+  if (flowBridge && typeof msg.type === 'string' && msg.type.startsWith('flow') && (await flowBridge.onMessage(ws, msg))) return;
   switch (msg.type) {
     case 'hello':
       log(`Hello from browser extension v${msg.version || '?'}`);
@@ -791,7 +823,7 @@ async function handleMessage(ws, msg) {
           warnedVersions.add(msg.version);
           vscode.window.showWarningMessage(
             vscode.l10n.t(
-              'Power Apps: the browser extension is v{0}, VS Code is v{1}. Reload the browser extension (Extensions page of the browser), then the Studio page.',
+              'Power Apps X VS Code: the browser extension is v{0}, VS Code is v{1}. Reload the browser extension (Extensions page of the browser), then the Power Apps or Power Automate page.',
               msg.version,
               own
             )
@@ -804,10 +836,12 @@ async function handleMessage(ws, msg) {
       if (!lastExport && config().get('exportOnConnect', true)) exportWhenReady();
       break;
     case 'selection':
+      onStudioSeen();
       activeClient = ws;
       await onSelection(msg);
       break;
     case 'formula':
+      onStudioSeen();
       activeClient = ws;
       await onRemoteFormula(msg);
       break;
@@ -1048,6 +1082,27 @@ const SEVERITY = {
   hint: vscode.DiagnosticSeverity.Hint,
 };
 
+/**
+ * Severity of an App checker entry. Studio uses Power Fx's DocumentErrorSeverity:
+ * 0 Verbose, 1 Suggestion, 2 Warning, 3 Moderate, 4 Severe, 5 Critical (names are accepted too).
+ */
+function appErrorSeverity(s) {
+  if (typeof s === 'string' && !/^\d+$/.test(s)) {
+    if (/warn/i.test(s)) return vscode.DiagnosticSeverity.Warning;
+    if (/suggest|info/i.test(s)) return vscode.DiagnosticSeverity.Information;
+    if (/verbose|hint/i.test(s)) return vscode.DiagnosticSeverity.Hint;
+    return vscode.DiagnosticSeverity.Error;
+  }
+  const n = Number(s);
+  if (!Number.isFinite(n) || n >= 3) return vscode.DiagnosticSeverity.Error;
+  if (n === 2) return vscode.DiagnosticSeverity.Warning;
+  if (n === 1) return vscode.DiagnosticSeverity.Information;
+  return vscode.DiagnosticSeverity.Hint;
+}
+
+/** The diagnostics of a formula that are real errors (warnings and suggestions excluded). */
+const errorsOf = (uri) => (diagnostics.get(uri) || []).filter((d) => d.severity === vscode.DiagnosticSeverity.Error);
+
 function onDiagnostics(msg) {
   const uri = formulaUri(msg.control, msg.property);
   const summary = (msg.summary || '').trim();
@@ -1067,7 +1122,7 @@ function onDiagnostics(msg) {
     diag.source = 'Power Apps';
     list.push(diag);
   }
-  const before = (diagnostics.get(uri) || []).length;
+  const before = errorsOf(uri).length;
   diagnostics.set(uri, list);
   const mkey = `${msg.control}.${msg.property}`;
   if (list.length) {
@@ -1086,7 +1141,7 @@ function onDiagnostics(msg) {
     mirrorDiagnostics.delete(mkey);
   }
   scheduleMirrorState();
-  if (before !== list.length) {
+  if (before !== errorsOf(uri).length) {
     appTree.refreshView(); // error icons in the Power Apps views
     propsView.refreshView();
     screenPreview.post();
@@ -1102,7 +1157,7 @@ function updateErrorBadge() {
 
 function errorFormulaCount() {
   let n = 0;
-  diagnostics.forEach((_uri, list) => (n += list.length ? 1 : 0));
+  diagnostics.forEach((uri) => (n += errorsOf(uri).length ? 1 : 0));
   return n;
 }
 
@@ -1252,8 +1307,8 @@ function preview(text) {
 /** control -> number of its formulas in error, computed once per call. */
 function errorCountsByControl() {
   const out = new Map();
-  diagnostics.forEach((uri, list) => {
-    if (!list.length) return;
+  diagnostics.forEach((uri) => {
+    if (!errorsOf(uri).length) return;
     const m = meta.get(uri.toString());
     if (m) out.set(m.control, (out.get(m.control) || 0) + 1);
   });
@@ -1261,7 +1316,7 @@ function errorCountsByControl() {
 }
 
 const controlErrors = (name) =>
-  [...meta.values()].filter((m) => m.control === name && (diagnostics.get(formulaUri(m.control, m.property)) || []).length);
+  [...meta.values()].filter((m) => m.control === name && errorsOf(formulaUri(m.control, m.property)).length);
 
 class AppTreeProvider {
   constructor() {
@@ -1426,7 +1481,7 @@ function propertyGroup(name) {
   return PROPERTY_GROUPS.find((g) => g.test(name));
 }
 
-const hasErrors = (control, property) => (diagnostics.get(formulaUri(control, property)) || []).length > 0;
+const hasErrors = (control, property) => errorsOf(formulaUri(control, property)).length > 0;
 
 class PropsProvider {
   constructor() {
@@ -1502,9 +1557,12 @@ class PropsProvider {
     it.id = `prop:${node.control}.${node.name}`;
     const isCurrent = current && current.control === node.control && current.property === node.name;
     const formula = knownFormula(node.control, node.name);
-    const errors = diagnostics.get(formulaUri(node.control, node.name)) || [];
+    const all = diagnostics.get(formulaUri(node.control, node.name)) || [];
+    const errors = all.filter((d) => d.severity === vscode.DiagnosticSeverity.Error);
     it.iconPath = errors.length
       ? new vscode.ThemeIcon('error', new vscode.ThemeColor('list.errorForeground'))
+      : all.some((d) => d.severity === vscode.DiagnosticSeverity.Warning)
+      ? new vscode.ThemeIcon('warning', new vscode.ThemeColor('list.warningForeground'))
       : new vscode.ThemeIcon(
           /^On[A-Z]/.test(node.name) ? 'zap' : 'symbol-property',
           isCurrent ? new vscode.ThemeColor('charts.blue') : undefined
@@ -1552,7 +1610,7 @@ function inspectorState() {
       group: propertyGroup(p).key,
       formula: formula === undefined ? null : formula.slice(0, 2000),
       preview: formula === undefined ? '' : preview(formula),
-      errors: (diagnostics.get(formulaUri(control, p)) || []).map((d) => d.message),
+      errors: errorsOf(formulaUri(control, p)).map((d) => d.message),
     };
   });
   const suggestion = fxTools && node.level > 1 && fxTools.isDefaultName(control) ? fxTools.suggestName(control) : null;
@@ -1603,7 +1661,7 @@ function outlineState() {
   const curNode = cur && appTree.byName.get(cur);
   return {
     server: !!server,
-    connected: openClients().length > 0,
+    connected: openClients().length > 0 && (studioSeen || !flowBridge || !flowBridge.state().connected),
     loading: !!crawling,
     rows,
     screens,
@@ -1611,12 +1669,14 @@ function outlineState() {
     errors: errorFormulaCount(),
     current: cur,
     screen: curNode ? nodePath(curNode)[0] || curNode.name : null,
+    flow: flowBridge ? flowBridge.state() : null, // "Power Automate" tab
   };
 }
 
 const outline = new Outline({
   state: outlineState,
   select: (name) => goTo(name, undefined),
+  onTab: () => updateStatus(),
 });
 
 const inspector = new Inspector({
@@ -1727,6 +1787,7 @@ async function loadFullTree({ quiet = false } = {}) {
       }
     )
     .catch((e) => {
+      if (quiet && /no Power Apps Studio page/.test(e.message)) return; // only Power Automate open
       log(`Full tree load failed: ${e.message}`);
       if (!quiet) vscode.window.showWarningMessage(vscode.l10n.t('Power Apps: {0}', e.message));
     })
@@ -1986,7 +2047,7 @@ async function cmdGoToFormula() {
 /** Controls that have at least one formula with errors. */
 function errorControls() {
   const out = new Set();
-  for (const m of meta.values()) if ((diagnostics.get(formulaUri(m.control, m.property)) || []).length) out.add(m.control);
+  for (const m of meta.values()) if (errorsOf(formulaUri(m.control, m.property)).length) out.add(m.control);
   return [...out];
 }
 
@@ -2000,14 +2061,24 @@ function screenNames() {
 
 async function cmdHelp() {
   const connected = openClients().length > 0;
+  const flowState = flowBridge ? flowBridge.state() : null;
+  const flowOn = connected && !!(flowState && flowState.connected);
+  const studioOn = connected && (studioSeen || !flowOn);
   const items = [
     { label: '$(book) ' + vscode.l10n.t('Getting started'), run: () => openWalkthrough() },
-    connected && { label: '$(device-desktop) ' + vscode.l10n.t('Screen preview'), run: () => screenPreview.show() },
-    connected && { label: '$(go-to-file) ' + vscode.l10n.t('Go to a formula…'), description: 'Ctrl+Alt+G', run: cmdGoToFormula },
-    !connected && {
+    studioOn && { label: '$(device-desktop) ' + vscode.l10n.t('Screen preview'), run: () => screenPreview.show() },
+    studioOn && { label: '$(go-to-file) ' + vscode.l10n.t('Go to a formula…'), description: 'Ctrl+Alt+G', run: cmdGoToFormula },
+    flowOn && flowState.hasFile && { label: '$(json) ' + vscode.l10n.t('Open flow.json'), description: flowState.name || '', run: () => vscode.commands.executeCommand('powerappsBridge.flowOpenFile') },
+    flowOn && { label: '$(debug-alt) ' + vscode.l10n.t('Run inspector'), run: () => vscode.commands.executeCommand('powerappsBridge.flowRunDetails') },
+    !studioOn && {
       label: '$(link-external) ' + vscode.l10n.t('Open Power Apps'),
       description: 'make.powerapps.com',
       run: () => vscode.env.openExternal(vscode.Uri.parse('https://make.powerapps.com/')),
+    },
+    !flowOn && {
+      label: '$(link-external) ' + vscode.l10n.t('Open Power Automate'),
+      description: 'make.powerautomate.com',
+      run: () => vscode.env.openExternal(vscode.Uri.parse('https://make.powerautomate.com/')),
     },
     {
       label: config().get('followSelection', true)
@@ -2020,7 +2091,14 @@ async function cmdHelp() {
     { label: '$(gear) ' + vscode.l10n.t('Settings'), run: () => vscode.commands.executeCommand('workbench.action.openSettings', 'powerappsBridge') },
   ].filter(Boolean);
   const pick = await vscode.window.showQuickPick(items, {
-    placeHolder: connected ? vscode.l10n.t('Power Apps: connected to Studio') : vscode.l10n.t('Power Apps: waiting for Studio (browser extension)'),
+    placeHolder:
+      studioOn && flowOn
+        ? vscode.l10n.t('Power Apps X VS Code: connected to Studio and Power Automate')
+        : flowOn
+          ? vscode.l10n.t('Power Apps X VS Code: connected to Power Automate')
+          : connected
+            ? vscode.l10n.t('Power Apps: connected to Studio')
+            : vscode.l10n.t('Power Apps X VS Code: waiting for Power Apps Studio or Power Automate (browser extension)'),
   });
   if (pick) await pick.run();
 }
@@ -2312,6 +2390,14 @@ function activate(context) {
       if (root) mirrorWrite(path.join(root, name), text);
     },
   });
+  flowBridge = require('./flow').register(context, {
+    request,
+    config,
+    log,
+    setActiveClient: (ws) => (activeClient = ws),
+    onChange: () => updateStatus(),
+  });
+
   fsProvider.onChanged = () => {
     fxTools.onFormulasChanged();
     inspector.post(); // formula previews

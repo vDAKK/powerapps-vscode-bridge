@@ -53,5 +53,20 @@
   "walkthrough.navigate.media": "media/walkthrough/navigate.fr.md",
   "walkthrough.sidebar.title": "Explorer l’app",
   "walkthrough.sidebar.description": "La barre latérale **Power Apps X VS Code** a deux vues : **Application** (écrans et contrôles, erreurs en rouge) et **Contrôle**, l’inspecteur du contrôle sélectionné : son emplacement, ses actions et ses propriétés avec un aperçu de chaque formule. Tape pour filtrer, clique pour ouvrir.\n[Ouvrir la barre latérale](command:workbench.view.extension.powerapps)",
-  "walkthrough.sidebar.media": "media/walkthrough/sidebar.fr.md"
+  "walkthrough.sidebar.media": "media/walkthrough/sidebar.fr.md",
+  "command.flowOpenAction": "Ouvrir une action Power Automate",
+  "command.flowShowDefinition": "Afficher la définition du flux (dernier enregistrement)",
+  "command.flowRefresh": "Relire le flux depuis Power Automate",
+  "command.flowOpenFile": "Ouvrir flow.json",
+  "command.flowNewFile": "Nouveau fichier de flux",
+  "command.flowRun": "Tester le flux (exécution)",
+  "command.flowRuns": "Historique des exécutions du flux",
+  "command.flowPickRun": "Afficher une exécution du flux dans l’arbre",
+  "command.flowClearRun": "Masquer l’exécution du flux",
+  "command.flowRunDetails": "Entrées et sorties d’une action dans l’exécution",
+  "command.flowResubmitRun": "Relancer l’exécution du flux",
+  "command.flowCancelRun": "Annuler l’exécution du flux",
+  "command.flowRestore": "Restaurer une version précédente du flux",
+  "setting.flowConfirmSave": "Power Automate : avant d’envoyer une modification de `flow.json` (par vous ou par un outil), afficher la liste des changements et attendre **Enregistrer**.",
+  "command.flowTestAction": "Tester une action du flux seule"
 }

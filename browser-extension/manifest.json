@@ -17,7 +17,9 @@
     "activeTab"
   ],
   "host_permissions": [
-    "https://*.powerapps.com/*"
+    "https://*.powerapps.com/*",
+    "https://make.powerautomate.com/*",
+    "https://*.powerautomate.com/*"
   ],
   "background": {
     "service_worker": "background.js",
@@ -48,6 +50,30 @@
     {
       "matches": [
         "https://*.powerapps.com/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://make.powerautomate.com/*",
+        "https://*.powerautomate.com/*",
+        "https://*.powerapps.com/*"
+      ],
+      "js": [
+        "flow.js"
+      ],
+      "world": "MAIN",
+      "all_frames": true,
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://make.powerautomate.com/*",
+        "https://*.powerautomate.com/*"
       ],
       "js": [
         "bridge.js"
