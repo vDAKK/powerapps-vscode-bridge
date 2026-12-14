@@ -99,7 +99,7 @@ flowchart LR
 - `powerapps-bridge-<version>.vsix` : VS Code Marketplace (`npx @vscode/vsce publish --packagePath <vsix>`) et Open VSX (`npx ovsx publish <vsix> -p <jeton>`) ;
 - `powerapps-x-vscode-browser-<version>.zip` : Chrome Web Store, Edge Add-ons, Firefox AMO.
 
-Textes et justifications pour les stores : [store/browser-listing.md](store/browser-listing.md). Garder la même version dans `vscode-extension/package.json` et `browser-extension/manifest.json`.
+Textes et justifications pour les stores : [store/browser-listing.md](store/browser-listing.md). Garder la même version majeure.mineure dans `vscode-extension/package.json` et `browser-extension/manifest.json` (les correctifs peuvent différer : 0.8.1 côté VS Code dialogue avec 0.8.0 côté navigateur).
 
 ## Dépannage
 

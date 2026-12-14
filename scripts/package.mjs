@@ -14,7 +14,9 @@ fs.mkdirSync(dist, { recursive: true });
 
 const vsPkg = JSON.parse(fs.readFileSync(path.join(root, 'vscode-extension/package.json'), 'utf8'));
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'browser-extension/manifest.json'), 'utf8'));
-if (vsPkg.version !== manifest.version) {
+// The two sides only need the same major.minor (the VS Code extension accepts any patch of its line).
+const line = (v) => v.split('.').slice(0, 2).join('.');
+if (line(vsPkg.version) !== line(manifest.version)) {
   console.warn(`Warning: version mismatch (VS Code ${vsPkg.version}, browser ${manifest.version})`);
 }
 

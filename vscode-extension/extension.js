@@ -831,7 +831,11 @@ async function handleMessage(ws, msg) {
       log(`Hello from browser extension v${msg.version || '?'}`);
       {
         const own = require('./package.json').version;
-        if (msg.version && msg.version !== own && !warnedVersions.has(msg.version)) {
+        // Same major.minor = same messages: a patch release of one side alone (0.8.1 with 0.8.0) is fine,
+        // the stores do not publish both sides at the same time.
+        const line = (v) => String(v).split('.').slice(0, 2).join('.');
+        if (msg.version && msg.version !== own && line(msg.version) === line(own)) log(`Browser extension v${msg.version} with VS Code v${own}: compatible (same ${line(own)}.x line)`);
+        if (msg.version && line(msg.version) !== line(own) && !warnedVersions.has(msg.version)) {
           warnedVersions.add(msg.version);
           vscode.window.showWarningMessage(
             vscode.l10n.t(
