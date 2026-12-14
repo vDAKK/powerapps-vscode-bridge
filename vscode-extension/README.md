@@ -56,6 +56,7 @@ All commands are in the command palette under **Power Apps** (for example *Power
 
 | Setting | Default | Description |
 |---|---|---|
+| `powerappsBridge.enabled` | `true` | On/off switch (also at the top of the side bar). Off stops the local server and loads nothing: nothing is received from the browser extension, nothing is sent to it, and what was already loaded is no longer shown. |
 | `powerappsBridge.port` | `8765` | Local WebSocket port the browser extension connects to (127.0.0.1 only). Must match the port set in the browser extension. |
 | `powerappsBridge.followSelection` | `true` | Open the formula selected in Studio automatically. |
 | `powerappsBridge.navigateOnEdit` | `true` | When you edit a formula that Studio is not showing, switch Studio to it before writing. |

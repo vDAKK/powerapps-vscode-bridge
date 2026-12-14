@@ -245,7 +245,7 @@ function keysFor(params) {
   return params.map((p) => (count.get(p.label) > 1 ? `${p.label} (${p.key})` : p.label));
 }
 
-function register(context, { request, config, log, setActiveClient, onChange }) {
+function register(context, { request, config, log, setActiveClient, onChange, isOn = () => true }) {
   const fsProvider = new FlowFS();
   const docs = new Map(); // uri string -> { nodeId, params: [{ groupId, id, key, label, text }], keys: [...] }
   const lastLocalEdit = new Map(); // uri string -> timestamp
@@ -566,6 +566,7 @@ function register(context, { request, config, log, setActiveClient, onChange }) 
       return;
     }
     const f = await request('flowGet', { flowId: id }, 30000);
+    if (!isOn()) return; // turned off meanwhile: nothing is loaded
     lastDefinition = { id: f.id, definition: f.definition || {}, state: f.state };
     const dir = await folderFor(f.id, f.displayName);
     const server = { displayName: f.displayName, state: f.state, definition: f.definition, connectionReferences: f.connectionReferences };
@@ -606,7 +607,7 @@ function register(context, { request, config, log, setActiveClient, onChange }) 
 
   function onDiskFile(uri) {
     const r = root();
-    if (!r || !config().get('syncFromDisk', true)) return;
+    if (!r || !isOn() || !config().get('syncFromDisk', true)) return; // turned off: files are not watched
     const rel = path.relative(r, uri.fsPath).split(path.sep);
     const isFlow = rel.length === 2 && rel[1] === 'flow.json' && !/^[_.]/.test(rel[0]);
     const isNew = rel.length === 2 && (rel[0] === '_new' || rel[0] === '_nouveau') && rel[1].endsWith('.json');
@@ -859,11 +860,11 @@ function register(context, { request, config, log, setActiveClient, onChange }) 
   context.subscriptions.push(
     vscode.workspace.onDidChangeTextDocument((e) => {
       const file = e.document.uri.scheme === 'file' && e.document.uri.fsPath;
-      if (!file || !isFlowFile(file)) return;
+      if (!file || !isOn() || !isFlowFile(file)) return;
       clearTimeout(checkTimers.get(file));
       checkTimers.set(file, setTimeout(() => validateFile(file, e.document.getText()), 400));
     }),
-    vscode.workspace.onDidOpenTextDocument((d) => d.uri.scheme === 'file' && isFlowFile(d.uri.fsPath) && validateFile(d.uri.fsPath, d.getText()))
+    vscode.workspace.onDidOpenTextDocument((d) => isOn() && d.uri.scheme === 'file' && isFlowFile(d.uri.fsPath) && validateFile(d.uri.fsPath, d.getText()))
   );
 
   // --- Runs: test run (always confirmed by the user) and run history ----------------------------
@@ -1980,7 +1981,35 @@ function register(context, { request, config, log, setActiveClient, onChange }) 
     }
   }
 
-  return { onMessage, state };
+  /** Turned off: forgets the flow that was open and what was read about it, and closes what showed it. */
+  function reset() {
+    for (const timers of [pendingSends, diskTimers, checkTimers]) {
+      for (const t of timers.values()) clearTimeout(t);
+      timers.clear();
+    }
+    clearTimeout(syncTimer);
+    clearTimeout(connectionsTimer);
+    lastLocalEdit.clear();
+    docs.clear();
+    fsProvider.files.clear();
+    flow = null;
+    nodes = [];
+    currentNode = null;
+    lastDefinition = null;
+    lastRun = null;
+    lastRuns = null;
+    selectedRun = null;
+    panelSel = null;
+    filesState.flow = null;
+    diagnostics.clear();
+    fileDiagnostics.clear();
+    if (runPanel.panel) runPanel.panel.dispose();
+    if (resultPanel.panel) resultPanel.panel.dispose();
+    vscode.commands.executeCommand('setContext', 'powerappsBridge.flowConnected', false);
+    tree.refresh();
+  }
+
+  return { onMessage, state, reset };
 }
 
 module.exports = { register };

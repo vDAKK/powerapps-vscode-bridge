@@ -62,6 +62,12 @@
     ],
     "commands": [
       {
+        "command": "powerappsBridge.toggleEnabled",
+        "title": "%command.toggleEnabled%",
+        "category": "%command.category%",
+        "icon": "$(circle-slash)"
+      },
+      {
         "command": "powerappsBridge.restart",
         "title": "%command.restart%",
         "category": "%command.category%",
@@ -287,6 +293,11 @@
     "configuration": {
       "title": "Power Apps X VS Code",
       "properties": {
+        "powerappsBridge.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "%setting.enabled%"
+        },
         "powerappsBridge.port": {
           "type": "number",
           "default": 8765,
@@ -416,6 +427,11 @@
           "command": "powerappsBridge.suggestNames",
           "when": "view == powerappsBridge.tree && powerappsBridge.tab != flow",
           "group": "3_tools@2"
+        },
+        {
+          "command": "powerappsBridge.toggleEnabled",
+          "when": "view == powerappsBridge.tree",
+          "group": "4_settings@0"
         },
         {
           "command": "powerappsBridge.toggleFollow",

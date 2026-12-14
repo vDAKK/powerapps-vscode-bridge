@@ -1,5 +1,6 @@
 {
   "extension.description": "Modifie dans VS Code les formules Power Apps (en direct avec Power Apps Studio) et les flux Power Automate (édition, test, débogage des exécutions). Non officielle, non affiliée à Microsoft.",
+  "command.toggleEnabled": "Activer/désactiver (liaison avec le navigateur)",
   "command.restart": "Redémarrer le serveur",
   "command.category": "Power Apps",
   "command.toggleFollow": "Activer/désactiver le suivi de la sélection Studio",
@@ -25,6 +26,7 @@
   "command.findUsages": "Trouver les références",
   "command.runLint": "Analyse de nettoyage (éléments inutilisés)",
   "command.forgetBrowsers": "Oublier les extensions navigateur autorisées",
+  "setting.enabled": "Interrupteur On/Off. Off arrête le serveur local et ne charge rien : l’extension navigateur ne peut plus se connecter, rien n’est reçu de Power Apps Studio ni de Power Automate, rien ne leur est envoyé, et ce qui était déjà chargé (arborescence, contrôle, onglets de formules, aperçu, erreurs, flux) n’est plus affiché. Les modifications pas encore envoyées sont abandonnées. Aussi : *Power Apps : Activer/désactiver* et l’interrupteur en haut de la barre latérale.",
   "setting.port": "Port WebSocket local auquel se connecte l’extension navigateur (127.0.0.1 uniquement).",
   "setting.followSelection": "Ouvrir automatiquement la formule du contrôle et de la propriété sélectionnés dans Power Apps Studio.",
   "setting.navigateOnEdit": "Quand tu modifies une formule qui n’est pas celle affichée dans Studio, faire naviguer Studio vers elle avant d’écrire (au lieu de refuser la modification).",

@@ -1,5 +1,6 @@
 {
   "extension.description": "Edit Power Apps formulas (live with Power Apps Studio) and Power Automate flows (edit, test, debug runs) in VS Code. Unofficial, not affiliated with Microsoft.",
+  "command.toggleEnabled": "Turn on/off (link with the browser)",
   "command.restart": "Restart server",
   "command.category": "Power Apps",
   "command.toggleFollow": "Turn following Studio’s selection on/off",
@@ -25,6 +26,7 @@
   "command.findUsages": "Find references",
   "command.runLint": "Clean-up analysis (unused items)",
   "command.forgetBrowsers": "Forget approved browser extensions",
+  "setting.enabled": "On/off switch. Off stops the local server and loads nothing: the browser extension cannot connect, nothing is received from Power Apps Studio or Power Automate, nothing is sent to them, and what was already loaded (tree, control, formula tabs, preview, errors, flow) is no longer shown. Edits not sent yet are dropped. Also *Power Apps: Turn on/off* and the switch at the top of the side bar.",
   "setting.port": "Local WebSocket port the browser extension connects to (127.0.0.1 only).",
   "setting.followSelection": "Open the formula of the control/property selected in Power Apps Studio automatically.",
   "setting.navigateOnEdit": "When you edit a formula that is not the one shown in Studio, switch Studio to it before writing (instead of refusing the edit).",

@@ -85,6 +85,8 @@ class Inspector {
       changed: vscode.l10n.t('Changed'),
       allTitle: vscode.l10n.t('All properties of the control'),
       all: vscode.l10n.t('All'),
+      off: vscode.l10n.t('Turned off'),
+      offText: vscode.l10n.t('Nothing is loaded: the local server is stopped, nothing is received from the browser extension and nothing is sent to it.'),
       noSelection: vscode.l10n.t('No control selected'),
       noSelectionText: vscode.l10n.t('Select a control in Studio, in the tree view or in the screen preview.'),
       notConnected: vscode.l10n.t('Studio not connected'),
@@ -291,6 +293,7 @@ class Inspector {
 
   function render() {
     if (!s) return;
+    if (s.enabled === false) return empty(T.off, T.offText);
     if (!s.control) {
       return s.connected
         ? empty(T.noSelection, T.noSelectionText)

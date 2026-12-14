@@ -546,5 +546,14 @@
   "Power Apps X VS Code: the browser extension is v{0}, VS Code is v{1}. Reload the browser extension (Extensions page of the browser), then the Power Apps or Power Automate page.": "Power Apps X VS Code : l’extension du navigateur est en v{0}, VS Code en v{1}. Recharge l’extension du navigateur (page Extensions du navigateur), puis la page Power Apps ou Power Automate.",
   "Power Apps X VS Code: connected to Studio and Power Automate": "Power Apps X VS Code : connecté à Studio et à Power Automate",
   "Power Apps X VS Code: connected to Power Automate": "Power Apps X VS Code : connecté à Power Automate",
-  "Power Apps X VS Code: waiting for Power Apps Studio or Power Automate (browser extension)": "Power Apps X VS Code : en attente de Power Apps Studio ou Power Automate (extension du navigateur)"
+  "Power Apps X VS Code: waiting for Power Apps Studio or Power Automate (browser extension)": "Power Apps X VS Code : en attente de Power Apps Studio ou Power Automate (extension du navigateur)",
+  "**Power Apps X VS Code**: turned off.": "**Power Apps X VS Code** : désactivée (Off).",
+  "Nothing is loaded: the local server is stopped, nothing is received from the browser extension and nothing is sent to it.": "Rien n’est chargé : le serveur local est arrêté, rien n’est reçu de l’extension navigateur et rien ne lui est envoyé.",
+  "Turn on": "Activer",
+  "Turned off": "Désactivée (Off)",
+  "Power Apps X VS Code: turned on": "Power Apps X VS Code : activée",
+  "Power Apps X VS Code: turned off, server stopped": "Power Apps X VS Code : désactivée, serveur arrêté",
+  "Turn off (stop the server)": "Désactiver (arrêter le serveur)",
+  "Turn on (start the server)": "Activer (démarrer le serveur)",
+  "On: linked to the browser extension. Off: nothing is loaded, received or sent.": "On : reliée à l’extension navigateur. Off : rien n’est chargé, reçu ni envoyé."
 }

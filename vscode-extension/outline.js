@@ -170,6 +170,10 @@ class Outline {
       flowOff: vscode.l10n.t('turned off'),
       flowOffTitle: vscode.l10n.t('The flow is turned off: "state": "Started" in flow.json turns it on'),
       runAfterTitle: vscode.l10n.t('Runs only when the previous action ends this way'),
+      off: vscode.l10n.t('Turned off'),
+      offText: vscode.l10n.t('Nothing is loaded: the local server is stopped, nothing is received from the browser extension and nothing is sent to it.'),
+      turnOn: vscode.l10n.t('Turn on'),
+      powerTitle: vscode.l10n.t('On: linked to the browser extension. Off: nothing is loaded, received or sent.'),
     };
     return /* html */ `<!doctype html>
 <html lang="${esc(lang)}">
@@ -264,6 +268,14 @@ class Outline {
   .tab[aria-selected="true"] { color: var(--vscode-foreground); border-bottom-color: var(--vscode-panelTitle-activeBorder, var(--accent)); }
   .tab:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
   #main .top, #flowPane .top { top: 31px; }
+  /* On/off switch */
+  .sw { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; cursor: pointer; padding: 0 0 3px; font-size: 11px; color: var(--muted); }
+  .sw:hover { color: var(--vscode-foreground); }
+  .sw:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .sw i { position: relative; width: 26px; height: 14px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 55%, transparent); transition: background .12s; }
+  .sw i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; transition: transform .12s; }
+  .sw[aria-checked="true"] i { background: var(--vscode-testing-iconPassed, #73c991); }
+  .sw[aria-checked="true"] i::after { transform: translateX(12px); }
   .row .ty.trig { color: var(--vscode-charts-yellow, #cca700); }
   .br { font-style: italic; }
   .fname { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -316,6 +328,7 @@ class Outline {
   <nav class="tabs" role="tablist" aria-label="${esc(T.tabs)}">
     <button class="tab" id="tabApps" role="tab">Power Apps</button>
     <button class="tab" id="tabFlow" role="tab">Power Automate</button>
+    <button class="sw" id="power" role="switch" aria-checked="true" title="${esc(T.powerTitle)}"><span id="powerLabel">On</span><i></i></button>
   </nav>
   <div id="empty" class="empty" hidden></div>
   <div id="flowPane" hidden>
@@ -374,6 +387,7 @@ class Outline {
   const EYE = svg('<path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>');
   const PROPS = svg('<path d="M3 4h10M3 8h10M3 12h6"/>');
   const cmd = (command, args) => vscode.postMessage({ type: 'command', command, args });
+  $('power').onclick = () => cmd('powerappsBridge.toggleEnabled');
   ui.fclosed = ui.fclosed || {};
   let ffilter = '';
   const ZAP = svg('<path d="M9 1.5 3.5 9h4L7 14.5 12.5 7h-4z"/>');
@@ -548,8 +562,15 @@ class Outline {
     $('tabFlow').setAttribute('aria-selected', String(t === 'flow'));
     if (t !== sentTab) { sentTab = t; vscode.postMessage({ type: 'tab', tab: t }); }
     $('flowPane').hidden = true;
-    if (t === 'flow') return renderFlow();
     const command = (c) => ({ type: 'command', command: c });
+    const on = s.enabled !== false;
+    $('power').setAttribute('aria-checked', String(on));
+    $('powerLabel').textContent = on ? 'On' : 'Off';
+    if (!on) {
+      return empty('<path d="M8 2v5.5"/><path d="M4.6 4.4a5 5 0 1 0 6.8 0"/>', T.off, T.offText,
+        [[T.turnOn, command('powerappsBridge.toggleEnabled'), true]]);
+    }
+    if (t === 'flow') return renderFlow();
     if (!s.server) {
       return empty('<circle cx="8" cy="8" r="6"/><path d="M4 12 12 4"/>', T.stopped, T.stoppedText,
         [[T.restart, command('powerappsBridge.restart'), true], [T.showLog, command('powerappsBridge.showLog')]]);

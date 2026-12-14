@@ -113,6 +113,8 @@ let current = null; // { control, property, uri }
 let statusItem;
 let propertyItem;
 let output;
+// Setting powerappsBridge.enabled. Off: the server is stopped, nothing is received, sent, written or shown.
+let enabled = true;
 
 function log(message) {
   output.appendLine(`[${new Date().toLocaleTimeString()}] ${message}`);
@@ -162,7 +164,14 @@ function updateStatus() {
   const flowOn = connected && !!(flowState && flowState.connected);
   const studioOn = connected && (studioSeen || !flowOn);
   const showFlow = flowOn && (!studioOn || (outline && outline.tab === 'flow'));
-  if (!server) {
+  if (!enabled) {
+    statusItem.text = '$(circle-slash) Power Apps · Off';
+    tip.appendMarkdown(
+      vscode.l10n.t('**Power Apps X VS Code**: turned off.') + '\n\n' +
+        vscode.l10n.t('Nothing is loaded: the local server is stopped, nothing is received from the browser extension and nothing is sent to it.') + '\n\n' +
+        `[${vscode.l10n.t('Turn on')}](command:powerappsBridge.toggleEnabled)`
+    );
+  } else if (!server) {
     statusItem.text = '$(circle-slash) Power Apps';
     tip.appendMarkdown(vscode.l10n.t('**Power Apps X VS Code**: server stopped.') + `\n\n[${vscode.l10n.t('Restart')}](command:powerappsBridge.restart)`);
   } else if (!connected) {
@@ -194,7 +203,7 @@ function updateStatus() {
     tip.appendMarkdown(`\n\n$(eye-closed) ${vscode.l10n.t('Following the selection is off')} · [${vscode.l10n.t('Turn back on')}](command:powerappsBridge.toggleFollow)`);
   }
   statusItem.tooltip = tip;
-  statusItem.command = showFlow ? (flowState.hasFile ? 'powerappsBridge.flowOpenFile' : 'powerappsBridge.help') : current && connected ? 'powerappsBridge.goToControl' : 'powerappsBridge.help';
+  statusItem.command = !enabled ? 'powerappsBridge.toggleEnabled' : showFlow ? (flowState.hasFile ? 'powerappsBridge.flowOpenFile' : 'powerappsBridge.help') : current && connected ? 'powerappsBridge.goToControl' : 'powerappsBridge.help';
   if (current && connected && server && !showFlow) {
     propertyItem.text = `$(symbol-property) ${current.property} $(chevron-down)`;
     propertyItem.tooltip = vscode.l10n.t('Change property (Ctrl+Alt+P)');
@@ -245,7 +254,7 @@ function mirrorFormula(uri, text) {
 }
 
 function scheduleMirrorState() {
-  if (!mirrorRoot()) return;
+  if (!enabled || !mirrorRoot()) return;
   clearTimeout(mirrorStateTimer);
   mirrorStateTimer = setTimeout(writeMirrorState, 200);
 }
@@ -433,6 +442,7 @@ function appSnapshot() {
 }
 
 function mirrorAll() {
+  if (!enabled) return watchDisk(); // off: nothing is written, nothing is watched
   for (const [p, f] of fsProvider.files) mirrorFormula(vscode.Uri.from({ scheme: SCHEME, path: p }), f.data.toString('utf8'));
   scheduleMirrorState();
   writeWorkspaceGuide();
@@ -511,7 +521,7 @@ function watchDisk() {
   if (diskWatcher) diskWatcher.dispose();
   diskWatcher = null;
   const root = mirrorRoot();
-  if (!root || !config().get('syncFromDisk', true)) return;
+  if (!root || !enabled || !config().get('syncFromDisk', true)) return;
   const w = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(root), '**/*.fx'));
   w.onDidChange(onDiskFormula);
   w.onDidCreate(onDiskFormula);
@@ -694,6 +704,7 @@ function isAllowedOrigin(origin) {
 
 function startServer() {
   stopServer();
+  if (!enabled) return updateStatus(); // turned off: stays stopped until it is turned back on
   const port = config().get('port', 8765);
   server = new WebSocketServer({
     host: '127.0.0.1',
@@ -813,6 +824,7 @@ function onStudioSeen() {
 }
 
 async function handleMessage(ws, msg) {
+  if (!enabled) return; // turned off while the connection was closing
   if (flowBridge && typeof msg.type === 'string' && msg.type.startsWith('flow') && (await flowBridge.onMessage(ws, msg))) return;
   switch (msg.type) {
     case 'hello':
@@ -970,6 +982,7 @@ function isStaleEcho(key, text) {
 
 /** Push text coming from Studio into the in-memory FS and into the open document, if any. */
 async function applyRemote(uri, text, { fromStudio = false } = {}) {
+  if (!enabled) return; // turned off: nothing is loaded
   const key = uri.toString();
   if (fromStudio && isStaleEcho(key, text)) return; // old text reported before our edit is committed
   remoteText.set(key, text);
@@ -1025,6 +1038,7 @@ function sendLocal(doc) {
 
 /** Sends a formula to Studio (which switches to that control/property first when navigateOnEdit is on). */
 function pushFormula(uri, m, text) {
+  if (!enabled) return; // turned off: nothing is sent, now or later
   const target = pickClient();
   const mkey = `${m.control}.${m.property}`;
   if (!target) {
@@ -1054,6 +1068,73 @@ function pushFormula(uri, m, text) {
 
 function pickClient() {
   return activeClient && activeClient.readyState === 1 ? activeClient : openClients()[0];
+}
+
+/** On/off switch (setting powerappsBridge.enabled): written where it is already set (workspace), else for the user. */
+async function setEnabled(on) {
+  const where = config().inspect('enabled');
+  const target = where && where.workspaceValue !== undefined ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global;
+  await config().update('enabled', on, target);
+}
+
+/**
+ * Off: the server is stopped (the browser extension cannot connect), what waited to be sent is dropped and
+ * everything loaded so far is forgotten, so nothing of it is shown. On: starts again from scratch.
+ */
+function onEnabledSetting() {
+  const on = config().get('enabled', true);
+  if (on === enabled) return;
+  enabled = on;
+  log(on ? 'Turned on' : 'Turned off: server stopped, everything loaded is cleared');
+  if (on) {
+    mirrorAll(); // workspace folder: guide, disk watcher
+    startServer();
+  } else {
+    stopServer();
+    // Tools that read the workspace folder must not take the last state for the current one.
+    const root = mirrorRoot();
+    if (root && fs.existsSync(path.join(root, '_state.json'))) {
+      const off = { updated: new Date().toISOString(), enabled: false, serverRunning: false, browserConnected: false, note: 'Power Apps X VS Code is turned off in VS Code: nothing is read from Studio, and saved files are not sent.' };
+      mirrorWrite(path.join(root, '_state.json'), JSON.stringify(off, null, 2) + '\n');
+    }
+    clearLoaded().catch((e) => log(`Turning off: ${e.stack || e}`));
+  }
+  vscode.window.setStatusBarMessage(
+    on ? '$(pass) ' + vscode.l10n.t('Power Apps X VS Code: turned on') : '$(circle-slash) ' + vscode.l10n.t('Power Apps X VS Code: turned off, server stopped'),
+    4000
+  );
+}
+
+/** Turned off: forgets everything that was loaded or waiting, and closes what showed it. */
+async function clearLoaded() {
+  for (const t of pendingSends.values()) clearTimeout(t);
+  for (const t of [treeRefreshTimer, exportRetryTimer, errorsRefreshTimer, mirrorStateTimer]) clearTimeout(t);
+  for (const m of [pendingSends, unsentEdits, inFlight, awaitingResult, lastLocalEdit, remoteText, meta, propertiesByControl, controlTemplates, mirrorDiagnostics, diskResults, appErrorUris]) m.clear();
+  appErrorList = [];
+  lastExport = null;
+  treeControls = [];
+  treeComplete = false;
+  lastTreeSummary = '';
+  lastPropsControl = null;
+  emptyLoadRetries = 0;
+  current = null;
+  studioSeen = false;
+  diagnostics.clear();
+  watchDisk(); // stops watching the workspace folder
+  if (screenPreview.panel) screenPreview.panel.dispose();
+  screenPreview.mirror = screenPreview.html = screenPreview.error = null;
+  if (flowBridge) flowBridge.reset();
+  // Formula and flow action tabs show what was loaded: closed.
+  const tabs = vscode.window.tabGroups.all
+    .flatMap((g) => g.tabs)
+    .filter((t) => t.input instanceof vscode.TabInputText && (t.input.uri.scheme === SCHEME || t.input.uri.scheme === 'paflow'));
+  if (tabs.length) await vscode.window.tabGroups.close(tabs, true).then(undefined, () => {});
+  fsProvider.files.clear();
+  fsProvider.changed();
+  appTree.refreshView();
+  propsView.refreshView();
+  updateErrorBadge();
+  updateStatus();
 }
 
 /** Ask the Studio frame for something; resolves with its answer. */
@@ -1596,6 +1677,7 @@ let propsTreeView;
 
 /** What the "Contrôle" view shows: the selected control, where it sits, and its properties by category. */
 function inspectorState() {
+  if (!enabled) return { enabled: false, connected: false, control: null };
   const connected = openClients().length > 0;
   const control = current && current.control !== 'Unknown' ? current.control : null;
   if (!control) return { connected, control: null };
@@ -1660,6 +1742,7 @@ function outlineState() {
   const cur = current && current.control !== 'Unknown' ? current.control : null;
   const curNode = cur && appTree.byName.get(cur);
   return {
+    enabled,
     server: !!server,
     connected: openClients().length > 0 && (studioSeen || !flowBridge || !flowBridge.state().connected),
     loading: !!crawling,
@@ -2086,7 +2169,11 @@ async function cmdHelp() {
         : '$(eye) ' + vscode.l10n.t('Follow the Studio selection'),
       run: () => vscode.commands.executeCommand('powerappsBridge.toggleFollow'),
     },
-    { label: '$(debug-restart) ' + vscode.l10n.t('Restart the server'), description: vscode.l10n.t('port {0}', config().get('port', 8765)), run: startServer },
+    enabled && { label: '$(debug-restart) ' + vscode.l10n.t('Restart the server'), description: vscode.l10n.t('port {0}', config().get('port', 8765)), run: startServer },
+    {
+      label: enabled ? '$(circle-slash) ' + vscode.l10n.t('Turn off (stop the server)') : '$(pass) ' + vscode.l10n.t('Turn on (start the server)'),
+      run: () => setEnabled(!enabled),
+    },
     { label: '$(output) ' + vscode.l10n.t('Show the log'), run: () => output.show(true) },
     { label: '$(gear) ' + vscode.l10n.t('Settings'), run: () => vscode.commands.executeCommand('workbench.action.openSettings', 'powerappsBridge') },
   ].filter(Boolean);
@@ -2098,7 +2185,9 @@ async function cmdHelp() {
           ? vscode.l10n.t('Power Apps X VS Code: connected to Power Automate')
           : connected
             ? vscode.l10n.t('Power Apps: connected to Studio')
-            : vscode.l10n.t('Power Apps X VS Code: waiting for Power Apps Studio or Power Automate (browser extension)'),
+            : !enabled
+              ? vscode.l10n.t('Power Apps X VS Code: turned off, server stopped')
+              : vscode.l10n.t('Power Apps X VS Code: waiting for Power Apps Studio or Power Automate (browser extension)'),
   });
   if (pick) await pick.run();
 }
@@ -2342,7 +2431,8 @@ function activate(context) {
     vscode.languages.registerDocumentLinkProvider({ language: 'powerfx' }, documentLinkProvider),
     vscode.workspace.registerFileSystemProvider(SCHEME, fsProvider, { isCaseSensitive: true }),
     vscode.workspace.onDidChangeTextDocument(onLocalChange),
-    vscode.commands.registerCommand('powerappsBridge.restart', startServer),
+    vscode.commands.registerCommand('powerappsBridge.restart', () => (enabled ? startServer() : setEnabled(true))),
+    vscode.commands.registerCommand('powerappsBridge.toggleEnabled', () => setEnabled(!enabled)),
     vscode.commands.registerCommand('powerappsBridge.showLog', () => output.show(true)),
     vscode.commands.registerCommand('powerappsBridge.forgetBrowsers', async () => {
       await context.globalState.update(TRUSTED_KEY, []);
@@ -2357,6 +2447,7 @@ function activate(context) {
       updateStatus();
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration('powerappsBridge.enabled')) onEnabledSetting();
       if (e.affectsConfiguration('powerappsBridge.port')) startServer();
       if (e.affectsConfiguration('powerappsBridge.followSelection')) updateStatus();
       if (e.affectsConfiguration('powerappsBridge.mirrorFolder') || e.affectsConfiguration('powerappsBridge.syncFromDisk')) mirrorAll();
@@ -2387,7 +2478,7 @@ function activate(context) {
     afterRenames,
     writeWorkspaceFile: (name, text) => {
       const root = mirrorRoot();
-      if (root) mirrorWrite(path.join(root, name), text);
+      if (root && enabled) mirrorWrite(path.join(root, name), text);
     },
   });
   flowBridge = require('./flow').register(context, {
@@ -2396,6 +2487,7 @@ function activate(context) {
     log,
     setActiveClient: (ws) => (activeClient = ws),
     onChange: () => updateStatus(),
+    isOn: () => enabled,
   });
 
   fsProvider.onChanged = () => {
@@ -2403,6 +2495,7 @@ function activate(context) {
     inspector.post(); // formula previews
   };
 
+  enabled = config().get('enabled', true);
   startServer();
   mirrorAll(); // workspace folder: guide, .gitignore, disk watcher
 
